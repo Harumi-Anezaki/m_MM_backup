@@ -1,0 +1,17 @@
+# Local environment overrides (never commit personal or machine-specific paths)
+config.local.bat
+*.local.bat
+.env
+.env.*
+
+# Logs and temporary files
+*.log
+*.tmp
+*.bak
+
+# OS / Editor files
+Thumbs.db
+Desktop.ini
+.DS_Store
+.vscode/
+.idea/
