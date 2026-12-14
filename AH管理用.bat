@@ -41,15 +41,16 @@ set "HAS_ERROR=0"
 echo --- 統合バックアップ処理を開始します ---
 echo.
 
-:: コピー元フォルダの存在を確認
-if not exist "%SOURCE_DIR%" (
-    echo エラー: コピー元フォルダが見つかりません。
-    echo %SOURCE_DIR%
-    echo エラーログ出力先: %ERROR_LOG_FILE%
-    call :WriteErrorHeader "コピー元フォルダが見つかりません" "%SOURCE_DIR%"
-    timeout /t 5 > nul 2>nul
-    exit /b 1
-)
+:: コピー元フォルダの存在を確認（パス内の括弧で構文エラーにならないようラベル分岐）
+if exist "%SOURCE_DIR%" goto :SourceFound
+echo エラー: コピー元フォルダが見つかりません。
+echo %SOURCE_DIR%
+echo エラーログ出力先: %ERROR_LOG_FILE%
+call :WriteErrorHeader "コピー元フォルダが見つかりません" "%SOURCE_DIR%"
+timeout /t 5 > nul 2>nul
+exit /b 1
+
+:SourceFound
 echo コピー元: %SOURCE_DIR%
 echo.
 
@@ -75,12 +76,12 @@ if errorlevel 1 (
 )
 echo.
 
-if "%HAS_ERROR%"=="1" (
-    echo --- 処理が完了しましたが、エラーが発生しました（ログ: %ERROR_LOG_FILE%） ---
-    timeout /t 5 > nul 2>nul
-    exit /b 1
-)
+if not "%HAS_ERROR%"=="1" goto :AllSuccess
+echo --- 処理が完了しましたが、エラーが発生しました（ログ: %ERROR_LOG_FILE%） ---
+timeout /t 5 > nul 2>nul
+exit /b 1
 
+:AllSuccess
 echo --- 全ての処理が完了しました ---
 timeout /t 3 > nul 2>nul
 exit /b 0
@@ -108,17 +109,17 @@ exit /b 0
     robocopy "%SOURCE_DIR%" "%DEST_DIR%" /E /R:1 /W:1 /NFL /NDL /NJH /NJS /nc /ns /np > "%ROBO_TMP%" 2>&1
     set "ROBO_EXIT=%ERRORLEVEL%"
 
-    if %ROBO_EXIT% geq 8 (
-        echo   エラー: コピー中に失敗が発生しました ^(robocopy 終了コード: %ROBO_EXIT%^)。
-        echo   既存バックアップ保護のため古い世代の削除をスキップし、エラーログを記録します。
-        echo   ログ出力先: %ERROR_LOG_FILE%
-        echo.
-        call :WriteErrorHeader "robocopy コピー失敗 (終了コード: %ROBO_EXIT%)" "%DEST_DIR%" "%ROBO_TMP%"
-        del /q "%ROBO_TMP%" 2>nul
-        endlocal
-        exit /b 1
-    )
+    if %ROBO_EXIT% lss 8 goto :CopySuccess
+    echo   エラー: コピー中に失敗が発生しました (robocopy 終了コード: %ROBO_EXIT%)。
+    echo   既存バックアップ保護のため古い世代の削除をスキップし、エラーログを記録します。
+    echo   ログ出力先: %ERROR_LOG_FILE%
+    echo.
+    call :WriteErrorHeader "robocopy コピー失敗 (終了コード: %ROBO_EXIT%)" "%DEST_DIR%" "%ROBO_TMP%"
+    del /q "%ROBO_TMP%" 2>nul
+    endlocal
+    exit /b 1
 
+:CopySuccess
     del /q "%ROBO_TMP%" 2>nul
     echo   バックアップを作成しました: %DEST_DIR%
     echo.
@@ -153,17 +154,11 @@ exit /b 0
     set "LOG_TIME=%time: =0%"
     set "LOG_STAMP=%date% %LOG_TIME:~0,8%"
 
-    >> "%ERROR_LOG_FILE%" (
-        echo =====================================================
-        echo [%LOG_STAMP%] [%SCRIPT_NAME%] %ERR_REASON%
-        echo   コピー元: %SOURCE_DIR%
-        echo   対象パス: %ERR_TARGET%
-    )
-    if not "%ERR_DETAIL_FILE%"=="" (
-        if exist "%ERR_DETAIL_FILE%" (
-            type "%ERR_DETAIL_FILE%" >> "%ERROR_LOG_FILE%"
-        )
-    )
+    >> "%ERROR_LOG_FILE%" echo =====================================================
+    >> "%ERROR_LOG_FILE%" echo [%LOG_STAMP%] [%SCRIPT_NAME%] %ERR_REASON%
+    >> "%ERROR_LOG_FILE%" echo   コピー元: %SOURCE_DIR%
+    >> "%ERROR_LOG_FILE%" echo   対象パス: %ERR_TARGET%
+    if not "%ERR_DETAIL_FILE%"=="" if exist "%ERR_DETAIL_FILE%" type "%ERR_DETAIL_FILE%" >> "%ERROR_LOG_FILE%"
     >> "%ERROR_LOG_FILE%" echo.
 
     endlocal
