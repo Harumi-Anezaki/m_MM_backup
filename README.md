@@ -8,6 +8,7 @@ A lightweight Windows batch utility that backs up **miMind** mind map data simul
 
 - **Dual-Destination Backup**: Copies mind map data into timestamped folders (`YYYYMMDD_HHMMSS`) across both a local directory (Backup 1) and OneDrive (Backup 2) in a single run.
 - **Independent Generation Rotation**: Maintains separate retention counts per destination (default: `10` generations locally, `1` latest generation on OneDrive) and automatically removes older backup folders.
+- **Task Scheduler Friendly & Error Logging**: Exits silently with code `0` on normal runs without creating clutter logs; when a failure occurs (`robocopy` exit code `8+` or missing source directory), appends timestamped details to `error.log`, skips deleting existing backup generations, and returns exit code `1` without hanging unattended schedules.
 - **Environment Variables & Local Config Separation**: Works out of the box using standard Windows environment variables (`%APPDATA%` / `%OneDrive%` / `%USERPROFILE%`), while machine-specific paths can be safely overridden via Git-ignored `config.local.bat` or `<script-name>.local.bat`.
 - **Mojibake-Free UTF-8 Batch Scripts**: Encoded in UTF-8 (without BOM, CRLF) with `chcp 65001`, ensuring clean Japanese text both in modern code editors and during Windows Command Prompt execution.
 
@@ -26,7 +27,7 @@ A lightweight Windows batch utility that backs up **miMind** mind map data simul
 copy config.local.example.bat config.local.bat
 ```
 
-3. Double-click the batch script for your environment (`AHMM用.bat` or `AH管理用.bat`) or schedule it via Windows Task Scheduler (the console window closes automatically 3 seconds after completion).
+3. Double-click the batch script for your environment (`AHMM用.bat` or `AH管理用.bat`) or register it in Windows Task Scheduler (closes automatically after 3 seconds on success, and records failure details in `error.log` next to the script if an error occurs).
 
 ## Configuration
 
@@ -37,6 +38,7 @@ copy config.local.example.bat config.local.bat
 | `KEEP_COUNT_1` | `10` | Number of latest generations retained in Backup 1 |
 | `BACKUP_BASE_DIR_2` | `%OneDrive%\MM` (falls back to `%USERPROFILE%\OneDrive\MM`) | Backup destination 2 (dedicated OneDrive folder) |
 | `KEEP_COUNT_2` | `1` | Number of latest generations retained in Backup 2 |
+| `ERROR_LOG_FILE` | `%~dp0error.log` | Error log file path appended only when an error occurs (excluded from Git) |
 
 Configuration values are loaded and overridden in the following order (later files take precedence):
 

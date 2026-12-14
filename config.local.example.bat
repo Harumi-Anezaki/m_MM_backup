@@ -12,3 +12,4 @@
 :: set "KEEP_COUNT_1=10"
 :: set "BACKUP_BASE_DIR_2=%OneDrive%\MM"
 :: set "KEEP_COUNT_2=1"
+:: set "ERROR_LOG_FILE=%~dp0error.log"

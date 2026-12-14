@@ -8,6 +8,7 @@
 
 - **双路径同步备份**：单次运行即可同时在本地目录（备份 1）与 OneDrive（备份 2）下创建 `YYYYMMDD_HHMMSS` 时间戳文件夹并完成复制。
 - **独立的世代轮替管理**：支持为不同备份目标分别设置保留代数（默认：本地保留 `10` 代，OneDrive 保留最新 `1` 代），自动删除超出上限的旧世代文件夹。
+- **支持任务计划程序与错误日志记录**：正常完成时不生成多余日志并以退出码 `0` 结束；仅在复制失败（`robocopy` 退出码 `8` 及以上或源目录不存在）时向 `error.log` 追加时间戳与详细错误信息、跳过旧备份清理以保护既有数据，并返回退出码 `1`（无人值守运行时不会卡死等待按键）。
 - **环境变量与本地配置分离**：默认基于 Windows 标准环境变量（`%APPDATA%` / `%OneDrive%` / `%USERPROFILE%`）运行，设备专属路径可通过 Git 忽略的 `config.local.bat` 或 `<脚本名>.local.bat` 安全覆盖。
 - **无乱码 UTF-8 批处理**：采用 UTF-8（无 BOM + CRLF）编码并配合 `chcp 65001`，在现代代码编辑器与 Windows 命令提示符中均不会出现文本乱码。
 
@@ -26,7 +27,7 @@
 copy config.local.example.bat config.local.bat
 ```
 
-3. 双击对应环境的批处理文件（`AHMM用.bat` 或 `AH管理用.bat`），或通过 Windows 任务计划程序定期调用（执行完成后窗口将在 3 秒后自动关闭）。
+3. 双击对应环境的批处理文件（`AHMM用.bat` 或 `AH管理用.bat`），或在 Windows 任务计划程序中配置定时运行（正常完成时 3 秒后自动关闭窗口；发生异常时会在脚本同级目录的 `error.log` 中记录错误详情）。
 
 ## 配置项
 
@@ -37,6 +38,7 @@ copy config.local.example.bat config.local.bat
 | `KEEP_COUNT_1` | `10` | 备份目标 1 保留的最新世代数量 |
 | `BACKUP_BASE_DIR_2` | `%OneDrive%\MM`（未定义时回退至 `%USERPROFILE%\OneDrive\MM`） | 备份目标 2（OneDrive 同步专用文件夹） |
 | `KEEP_COUNT_2` | `1` | 备份目标 2 保留的最新世代数量 |
+| `ERROR_LOG_FILE` | `%~dp0error.log` | 仅在发生错误时追加写入的日志文件路径（不受 Git 版本追踪） |
 
 配置读取与覆盖优先级如下（后加载的配置覆盖前面的默认值）：
 

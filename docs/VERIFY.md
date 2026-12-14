@@ -60,15 +60,28 @@ set "KEEP_COUNT_2=1"
 
 cmd.exe /c "`"$(Join-Path $testRoot 'AH管理用.bat')`""
 
-# 4. 結果確認（BU1 が最新2世代、BU2 が最新1世代になり、sample.mm がコピーされていること）
+# 4. 正常系結果確認（BU1 が最新2世代、BU2 が最新1世代、error.log 未生成、終了コード 0）
+Write-Output "ExitCode (expected 0): $LASTEXITCODE"
 Write-Output "BU1 count (expected 2): $((Get-ChildItem $bu1 -Directory).Count)"
 Write-Output "BU2 count (expected 1): $((Get-ChildItem $bu2 -Directory).Count)"
+Write-Output "ErrorLog exists (expected False): $(Test-Path (Join-Path $testRoot 'error.log'))"
 
-# 5. 後片付け
+# 5. 異常系確認（存在しないコピー元を指定した際、error.log に記録され終了コード 1 が返ること）
+@"
+set "SOURCE_DIR=$testRoot\NonExistentMaps"
+set "BACKUP_BASE_DIR_1=$bu1"
+set "BACKUP_BASE_DIR_2=$bu2"
+"@ | Set-Content -Path (Join-Path $testRoot "config.local.bat") -Encoding UTF8
+cmd.exe /c "`"$(Join-Path $testRoot 'AH管理用.bat')`""
+Write-Output "Error ExitCode (expected 1): $LASTEXITCODE"
+Write-Output "ErrorLog exists (expected True): $(Test-Path (Join-Path $testRoot 'error.log'))"
+Get-Content (Join-Path $testRoot "error.log") -Encoding UTF8
+
+# 6. 後片付け
 Remove-Item -Recurse -Force $testRoot
 ```
 
 ### 期待される合格基準
-- コンソールの日本語メッセージが文字化けせず表示されること。
-- `BU1` のフォルダ数が `2` 件（最も古い `20200101_000001` のみ削除）、`BU2` のフォルダ数が `1` 件（古い2件が削除され最新のみ残存）になること。
-- 最新世代フォルダ内に `sample.mm` がコピーされていること。
+- コンソールの日本語メッセージおよび異常時の `error.log` が文字化けせず UTF-8 で出力されること。
+- 正常時は終了コード `0` が返り、`error.log` が生成されず、`BU1` が `2` 件・`BU2` が `1` 件にローテーションされ、最新世代に `sample.mm` がコピーされていること。
+- 異常時は終了コード `1` が返り、キー入力待ち（`pause`）で停止せず、`error.log` に発生日時・スクリプト名・エラー内容が追記され、既存のバックアップ世代が削除されないこと。
